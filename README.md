@@ -150,7 +150,7 @@ docs/           screenshots
 
 ## Screenshots
 
-Every image is marked SAMPLE VIEW. The web app screenshots come from a test server with a synthetic store. The Helios Bridge screenshots come from a real iPhone; every health value, record count, time and Mac address in them is replaced with a made-up one.
+Every image is marked SAMPLE VIEW. The web app screenshots come from a test server with a synthetic store. The Helios Bridge, widget and Shortcut screenshots come from a real iPhone; every health value, record count, time and address in them is replaced with a made-up one.
 
 ### Helios Bridge (iPhone)
 
@@ -168,6 +168,18 @@ Every image is marked SAMPLE VIEW. The web app screenshots come from a test serv
 | --- |
 | ![Icons](docs/screenshots/07-app-icons.png) |
 | The Helios and Helios Bridge icons on the iPhone Home Screen. |
+
+| Home Screen widget | Lock Screen widget |
+| --- | --- |
+| ![Home Screen widget](docs/screenshots/13-widget-home-screen.png) | ![Lock Screen widget](docs/screenshots/14-widget-lock-screen.png) |
+| The four morning numbers on the Home Screen once the brief is ready. | A status line on the Lock Screen, never a number. |
+
+### Voice capture (iPhone Shortcut)
+
+| Log to Helios |
+| --- |
+| ![Log to Helios Shortcut](docs/screenshots/16-shortcut-log-to-helios.png) |
+| The Log to Helios Shortcut: dictate, send to the Mac, speak the reply (placeholder address). |
 
 ### Helios web app (synthetic data)
 
