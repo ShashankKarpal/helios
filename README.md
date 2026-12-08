@@ -150,7 +150,7 @@ docs/           screenshots
 
 ## Screenshots
 
-Every image is marked SAMPLE VIEW. The web app screenshots come from a test server with a synthetic store. The Helios Bridge, widget and Shortcut screenshots come from a real iPhone; every health value, record count, time and address in them is replaced with a made-up one.
+Every image is marked SAMPLE VIEW. The web app screenshots come from a test server with a synthetic store. The Helios Bridge, widget and Shortcut screenshots come from a real iPhone, and the Claude Desktop screenshot from a real Mac; every health value, record count, time and address in them is replaced with a made-up one.
 
 ### Helios Bridge (iPhone)
 
@@ -176,10 +176,17 @@ Every image is marked SAMPLE VIEW. The web app screenshots come from a test serv
 
 ### Voice capture (iPhone Shortcut)
 
-| Log to Helios |
+| Log to Helios | Result |
+| --- | --- |
+| ![Log to Helios Shortcut](docs/screenshots/16-shortcut-log-to-helios.png) | ![Log to Helios result](docs/screenshots/15-log-to-helios-result.png) |
+| The Log to Helios Shortcut: dictate, send to the Mac, speak the reply (placeholder address). | The reply the Shortcut shows once Helios has stored the entry. |
+
+### Claude is the chat (Helios MCP)
+
+| Claude Desktop with the Helios MCP |
 | --- |
-| ![Log to Helios Shortcut](docs/screenshots/16-shortcut-log-to-helios.png) |
-| The Log to Helios Shortcut: dictate, send to the Mac, speak the reply (placeholder address). |
+| ![Claude Desktop answering from Helios](docs/screenshots/17-claude-mcp-sleep.png) |
+| Claude Desktop answering "how did I sleep last night and how is my recovery?" from Helios data through the MCP. |
 
 ### Helios web app (synthetic data)
 
