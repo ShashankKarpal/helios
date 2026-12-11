@@ -27,7 +27,7 @@
 - Computes every number deterministically, then lets a local model narrate it.
 - Finds correlations, lag effects, drift, and cutoffs in your own history.
 - Raises an alert when a wearable stream dies silently.
-- Keeps all of it on your Mac and your iPhone.
+- Keeps all of it on your Mac and your iPhone, plus a second Mac of your own if you turn on the relay or the off-Mac backup.
 
 ## Features
 
@@ -63,7 +63,7 @@
 - **Quick-log by voice.** "Hey Siri, Log to Helios... double espresso at 4pm" stores a structured event in one shot through an Apple Shortcut (`shortcuts/LOG-TO-HELIOS.md`); stated times are clock arithmetic, not model guesses, "undo" removes the last capture, and a repeat within two minutes never doubles. The Today screen has one-tap chips for the common ones.
 - **Deterministic fallback.** If the model is down, templates render everything anyway.
 - **MCP server.** Exposes the store to local AI tooling read-only, proxying the daemon so the database stays single-writer: metrics and raw samples, daily signals, period comparisons, events, the Whoop overlay, freshness, read-only SQL, and the workout and ECG history (`list_workouts`, `get_workout`, `list_ecgs`, `get_ecg`). The history tools carry the History screens' wording rules and send no route shape and no ECG waveform.
-- **Nightly durability export.** The tables that cannot be re-backfilled from the phone (captures, labs, narratives, Whoop cache, adopted actions) are exported nightly as checksummed JSONL, optionally shipped to a second machine over your own network, with a restore drill that proves the copy loads. A night the Mac was off is made up the same day.
+- **Daily durability export.** The 16 tables that cannot be re-backfilled from the phone (captures, labs, narratives, the Whoop cache and records, adopted actions, chat messages and profile facts, plus bookkeeping tables such as deletions, identities and re-reads) are exported as gzipped, checksummed JSONL, optionally copied to a second machine over your own network, with a restore drill that proves the copy loads. The job tries four times a day until the day's copy is made, so a night the Mac was off or asleep is made up the same day.
 
 ### Outputs
 
@@ -77,15 +77,15 @@
 
 ## Stack
 
-- Server: Python 3.11, FastAPI, DuckDB, pure-Python statistics
+- Server: Python 3.11, FastAPI, DuckDB; statistics in plain Python, with SciPy used for the insights when installed
 - Web: React 19, Vite, TypeScript, Tailwind, ECharts
-- Bridge: SwiftUI, HealthKit
+- Bridge: SwiftUI, HealthKit, WidgetKit
 - Inference: LM Studio, OpenAI-compatible, on localhost (default model Qwen3.6-35B-A3B, MLX 4-bit)
 - AI tooling: MCP
 
 ## Install
 
-Requires: a Mac the iPhone can reach over your own Tailscale tailnet (or the same network, with the client allowlist rolled back), an iPhone with Apple Health data plus Xcode to build the Bridge, at least one device writing to Apple Health, and OpenSSL 3 or newer (Homebrew) for the private TLS root. Optional: LM Studio for the narrative, a Whoop membership for the live overlay.
+Requires: a Mac with Python 3.11 (the version CI tests and the lines below use), Node (to build the web app), OpenSSL 3 or newer (Homebrew) for the private TLS root, and Tailscale, which the iPhone uses to reach the Mac (or the same network, with the client allowlist rolled back); an iPhone with Apple Health data (the Bridge's deployment target is iOS 17.0), plus Xcode and XcodeGen to build the Bridge; at least one device writing to Apple Health. Optional: LM Studio for the narrative (the default model runs on Apple Silicon and was measured on 48 GB of memory), a Whoop membership for the live overlay.
 
 Costs to know about: continuous background HealthKit delivery from the Bridge needs an Apple Developer Program membership (99 USD/yr); a free personal team works, but the Bridge must be re-signed every 7 days. The Whoop overlay needs an active Whoop membership plus their free developer app. Everything else is free.
 
@@ -105,10 +105,16 @@ tools/helios_ca.sh init --relay relay-name    # --relay only if you run the over
 tools/helios_ca.sh issue mac && mv ~/Helios/certs/staged/mac-name.local*.pem ~/Helios/certs/
 # point tls_cert and tls_key in helios.toml at those two files; the certificate
 # carries mac-name.local plus the Mac's Tailscale MagicDNS name (no IP address: use names)
+# trust ~/Library/Application Support/helios-ca/root.pem (the public certificate only,
+# never root-key.pem) on the iPhone: SETUP.md section 2
 
+cd ../web && npm install && npm run build && cd ../server   # the PWA; heliosd serves web/dist
 pytest                            # synthetic data, no ~/Helios needed
 python -m heliosd.main            # serves https://mac-name.local:8420
+# run at login: launchd/com.shanky.helios.heliosd.plist.example (steps in its header)
 ```
+
+The private TLS root (`helios_ca.sh`) is on main since 2026-11-18 and is not in a release yet; the v2.0.1 release sets up TLS with mkcert. See [CHANGELOG.md](CHANGELOG.md), Unreleased.
 
 Full setup, including TLS, LM Studio, Xcode signing, and iPhone permissions, is in [SETUP.md](SETUP.md).
 
@@ -138,7 +144,7 @@ The daemon serves the API and the PWA on port 8420 with TLS. By default it answe
 
 ```
 server/         heliosd: ingest, trust, signals, insights, narrative, backup, MCP
-server/tools/   owner CLIs: nightly durability run, Health export history import, overnight relay, Whoop back-pull
+server/tools/   owner CLIs: the private TLS root (helios_ca.sh), nightly durability run, Health export history import, overnight relay, Whoop back-pull
 web/            React and Vite PWA
 ios-bridge/     SwiftUI HealthKit Bridge and the Helios widgets
 shortcuts/      the voice capture Shortcut, step by step
@@ -223,8 +229,8 @@ Every image is marked SAMPLE VIEW. The web app screenshots come from a test serv
 | v2.0 | In-app chat off: `POST /api/chat` answers 404 unless switched on; Claude with the Helios MCP is the chat | Shipped |
 | v2.0 | MCP history tools `list_workouts`, `get_workout`, `list_ecgs` and `get_ecg`, with no route shape and no ECG waveform | Shipped |
 | v2.0 | Relay hardening: the receiver listens on its Mac's Tailscale address only and checks every body's length before reading it | Shipped |
-| v2.1 | Matching fix: newer workouts and ECGs from the Bridge join History (today they are counted, not listed) | Planned |
-| v2.1 | Data round: each workout metadata pair stored once (the history views already show each pair once) | Planned |
+| v2.1 | Matching fix: newer workouts and ECGs from the Bridge join History (today they are counted, not listed) | Parked |
+| v2.1 | Data round: each workout metadata pair stored once (the history views already show each pair once) | Parked |
 | v2.2 | Labs round: real lab reports imported end to end with review, each uploaded file and its checksum kept locally | Planned |
 | v2.3 | Relay receiver: a socket timeout, and the TLS handshake moved off the accepting thread | Planned |
 | after v2.1 | A 30-day daily-use test with plain targets: a valid brief nearly every morning, a quick read, little upkeep | Planned |
@@ -233,7 +239,7 @@ Patch releases add no features and are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Privacy
 
-At rest: a local DuckDB on the Mac and the Apple-encrypted HealthKit store on the iPhone. Network traffic: iPhone to Mac over TLS on your own Tailscale tailnet (the daemon refuses other clients unless the allowlist is rolled back), and Mac to localhost for inference. Optional and off by default: Whoop API pull, Tailscale, and a nightly copy of the small irreplaceable tables to a second machine you own. No analytics, no telemetry, no cloud AI, no push service. The repository ships only synthetic fixtures and generic policy defaults; `.gitignore` blocks health data, certificates, tokens, and runtime config, and your device lineup lives in `~/Helios`, outside the tree.
+At rest: a local DuckDB on the Mac and the Apple-encrypted HealthKit store on the iPhone. Network traffic: iPhone to Mac over TLS on your own Tailscale tailnet (the daemon refuses other clients unless the allowlist is rolled back), and Mac to localhost for inference. Optional and off by default: the Whoop API pull, the overnight relay (an always-on second Mac you own holds the Bridge's batches until the main Mac takes them), and a daily copy of the small irreplaceable tables to a second machine you own. Tailscale is part of the default setup: by default the daemon answers only this Mac and your tailnet unless the allowlist is rolled back, and the private TLS root reads its names from Tailscale. No analytics, no telemetry, no cloud AI, no push service. The repository ships only synthetic fixtures and generic policy defaults; `.gitignore` blocks health data, certificates, tokens, and runtime config, and your device lineup lives in `~/Helios`, outside the tree.
 
 ## License
 
